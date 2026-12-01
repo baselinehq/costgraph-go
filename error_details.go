@@ -1,0 +1,58 @@
+package costgraph
+
+type apiErrorDetails struct {
+	summary string
+	action  string
+	field   string
+}
+
+var errorDetails = map[string]apiErrorDetails{
+	"not_found":                        {summary: "The managed resource was not found", action: "Check its identity and tenant access.", field: ""},
+	"internal_error":                   {summary: "CostGraph could not complete the operation", action: "Check whether the operation completed before retrying. Contact support with the request ID.", field: ""},
+	"organization_management_required": {summary: "Organization management permission is required", action: "Use an active organization owner API key explicitly granted organization:manage.", field: ""},
+	"integration_exists":               {summary: "This billing account is already connected", action: "Import the existing compatible connection to manage its settings.", field: "billing_account_id"},
+	"billing_account_overlap":          {summary: "This billing account overlaps an existing connection", action: "Use the existing account connection instead of adding an account or project it already covers.", field: ""},
+	"integration_in_use":               {summary: "Other connections depend on this integration", action: "Remove the dependent connections before disconnecting this integration.", field: ""},
+	"integration_managed":              {summary: "An automation provider manages this connection", action: "Disconnect it through its automation provider.", field: ""},
+	"settings_changed":                 {summary: "Connection settings changed during this update", action: "Refresh and create a new plan before applying again.", field: ""},
+	"cluster_name_exists":              {summary: "This cluster name is already registered in the tenant", action: "Import the existing registration or choose another name.", field: "name"},
+	"tenant_key_in_use":                {summary: "This tenant owns the active API key", action: "Use an authorized management key anchored in another tenant before deleting this tenant.", field: ""},
+	"default_tenant_protected":         {summary: "The default tenant cannot be deleted", action: "Keep the default tenant and remove it from the destroy operation.", field: ""},
+	"verification_cancelled":           {summary: "Cloud export verification was cancelled", action: "Check whether the connection was saved before retrying.", field: ""},
+	"verification_timeout":             {summary: "Cloud export verification timed out", action: "Check connectivity from CostGraph to the cloud service before retrying.", field: ""},
+	"verification_unreachable":         {summary: "CostGraph could not reach the cloud service", action: "Check DNS, firewall rules, proxy configuration, and private endpoint connectivity.", field: ""},
+	"aws_export_unreadable":            {summary: "CostGraph could not verify the AWS export", action: "Check the IAM role, export bucket, region, and prefix. Contact support with the request ID.", field: ""},
+	"aws_assume_role_denied":           {summary: "AWS denied sts:AssumeRole", action: "Check the trusted CostGraph AWS principal, organization external ID, and permission to assume the role.", field: "role_arn"},
+	"aws_role_unavailable":             {summary: "The AWS role was not found", action: "Check role_arn and that the role exists.", field: "role_arn"},
+	"aws_credentials_rejected":         {summary: "AWS rejected the verification credentials", action: "Check the configured AWS identity. Assume-role connections also require valid source credentials in the CostGraph deployment.", field: ""},
+	"aws_bucket_not_found":             {summary: "The export bucket was not found", action: "Check the bucket name and that the bucket exists.", field: "bucket"},
+	"aws_bucket_region_mismatch":       {summary: "AWS rejected the bucket region", action: "Set region to the AWS region containing the export bucket.", field: "region"},
+	"aws_bucket_list_denied":           {summary: "AWS denied s3:ListBucket", action: "Allow s3:ListBucket on the export bucket and check bucket-policy and prefix restrictions.", field: "bucket"},
+	"aws_object_read_denied":           {summary: "AWS denied s3:GetObject", action: "Allow s3:GetObject on the export objects and check the bucket policy and encryption-key access.", field: "bucket"},
+	"aws_kms_decrypt_denied":           {summary: "AWS denied export decryption", action: "Allow kms:Decrypt for the export encryption key in IAM and its KMS key policy.", field: "bucket"},
+	"aws_rate_limited":                 {summary: "AWS throttled export verification", action: "Wait before retrying verification.", field: ""},
+	"gcp_export_unreadable":            {summary: "CostGraph could not verify the Google Cloud export", action: "Check the query project, target service account, and billing export. Contact support with the request ID.", field: ""},
+	"gcp_federation_unavailable":       {summary: "Google Cloud federation is not configured in CostGraph", action: "Ask the CostGraph deployment administrator to configure workload identity federation.", field: ""},
+	"gcp_impersonation_failed":         {summary: "Google Cloud credential exchange failed", action: "Check the target service account impersonation permissions and workload identity federation configuration.", field: "target_principal"},
+	"gcp_service_disabled":             {summary: "A required Google Cloud API is disabled", action: "Enable the required BigQuery or IAM credentials API in the query and service-account projects.", field: "query_project"},
+	"gcp_bigquery_access_denied":       {summary: "Google Cloud denied access to the billing export", action: "Grant the impersonated account export dataset access and permission to create query jobs in the query project.", field: "query_project"},
+	"gcp_export_not_found":             {summary: "The Google Cloud export resource was not found", action: "Check the query project and billing export dataset and table.", field: "query_project"},
+	"gcp_rate_limited":                 {summary: "Google Cloud limited export verification", action: "Check project quota and wait before retrying.", field: ""},
+	"azure_export_unreadable":          {summary: "CostGraph could not verify the Azure export", action: "Check the service principal, storage account, container, and export folder. Contact support with the request ID.", field: ""},
+	"azure_authentication_failed":      {summary: "Azure rejected the service principal credentials", action: "Check azure_tenant_id, client_id, and that the client secret is valid and has not expired.", field: ""},
+	"azure_container_not_found":        {summary: "The Azure export container was not found", action: "Check the storage account and container names.", field: "container"},
+	"azure_export_not_found":           {summary: "The Azure export resource was not found", action: "Check the storage account, container, and export folder.", field: "export_name"},
+	"azure_blob_access_denied":         {summary: "Azure denied export blob access", action: "Grant the service principal Storage Blob Data Reader access to the export container.", field: "container"},
+	"azure_storage_network_denied":     {summary: "Azure storage network access was denied", action: "Check storage firewall rules and private endpoint connectivity from CostGraph.", field: "storage_account"},
+	"azure_storage_access_denied":      {summary: "Azure denied storage access", action: "Check blob permissions, storage firewall rules, and private endpoint connectivity.", field: "storage_account"},
+	"azure_rate_limited":               {summary: "Azure limited export verification", action: "Wait before retrying verification.", field: ""},
+	"virtual_tag_exists":               {summary: "The virtual tag key already exists", action: "Import the existing key before managing it.", field: "key"},
+	"virtual_tag_revision_conflict":    {summary: "The virtual tag changed after refresh", action: "Refresh and create a new plan.", field: ""},
+	"virtual_tag_exported":             {summary: "A billing export uses this virtual tag", action: "Remove the key from billing exports before deleting it.", field: ""},
+	"virtual_tag_invalid":              {summary: "The virtual tag rules are invalid", action: "Check CostQL expressions, unique rule_key values, and exactly one of value or inherited_from.", field: "rules"},
+	"virtual_tag_error":                {summary: "CostGraph could not update the virtual tag", action: "Check whether the operation completed, then refresh and create a new plan.", field: ""},
+	"azure_secret_rotation_required":   {summary: "Azure credential rotation is incomplete", action: "Supply client_secret_wo and increase secret_version together.", field: "secret_version"},
+	"azure_secret_version_conflict":    {summary: "The Azure secret version did not increase", action: "Increase secret_version when replacing the client secret.", field: "secret_version"},
+	"azure_credentials_shared":         {summary: "This Azure connection reuses another connection's credentials", action: "Manage the source connection instead of importing shared credentials as directly owned.", field: ""},
+	"connection_type_unsupported":      {summary: "This connection type cannot be managed by the selected resource", action: "Use the matching CostGraph resource and its internal connection UUID.", field: ""},
+}

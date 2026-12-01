@@ -30,5 +30,7 @@ jobs:
         run: make build
       - name: Vet
         run: make lint
+      - name: Check error decoding and safe diagnostics
+        run: go test ./...
       - name: Check generated client
         run: make check-generated
