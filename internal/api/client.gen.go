@@ -255,8 +255,13 @@ type CreateTenantRequest struct {
 
 // ErrorResponse defines model for ErrorResponse.
 type ErrorResponse struct {
-	Message string `json:"message"`
-	Status  string `json:"status"`
+	Action    *string `json:"action,omitempty"`
+	Code      *string `json:"code,omitempty"`
+	Field     *string `json:"field,omitempty"`
+	Message   string  `json:"message"`
+	RequestId *string `json:"request_id,omitempty"`
+	Retryable *bool   `json:"retryable,omitempty"`
+	Status    string  `json:"status"`
 }
 
 // GCPConnectRequest defines model for GCPConnectRequest.

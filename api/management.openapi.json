@@ -1707,6 +1707,21 @@
           },
           "message": {
             "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string"
+          },
+          "retryable": {
+            "type": "boolean"
           }
         },
         "required": [
