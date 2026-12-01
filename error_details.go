@@ -17,7 +17,7 @@ var errorDetails = map[string]apiErrorDetails{
 	"settings_changed":                 {summary: "Connection settings changed during this update", action: "Refresh and create a new plan before applying again.", field: ""},
 	"cluster_name_exists":              {summary: "This cluster name is already registered in the tenant", action: "Import the existing registration or choose another name.", field: "name"},
 	"tenant_key_in_use":                {summary: "This tenant owns the active API key", action: "Use an authorized management key anchored in another tenant before deleting this tenant.", field: ""},
-	"default_tenant_protected":         {summary: "The default tenant cannot be deleted", action: "Keep the default tenant and remove it from the destroy operation.", field: ""},
+	"default_tenant_protected":         {summary: "The default tenant cannot be deleted", action: "Keep the default tenant. If you intend to stop managing it, remove it from Terraform state without deleting it.", field: ""},
 	"verification_cancelled":           {summary: "Cloud export verification was cancelled", action: "Check whether the connection was saved before retrying.", field: ""},
 	"verification_timeout":             {summary: "Cloud export verification timed out", action: "Check connectivity from CostGraph to the cloud service before retrying.", field: ""},
 	"verification_unreachable":         {summary: "CostGraph could not reach the cloud service", action: "Check DNS, firewall rules, proxy configuration, and private endpoint connectivity.", field: ""},
@@ -55,4 +55,9 @@ var errorDetails = map[string]apiErrorDetails{
 	"azure_secret_version_conflict":    {summary: "The Azure secret version did not increase", action: "Increase secret_version when replacing the client secret.", field: "secret_version"},
 	"azure_credentials_shared":         {summary: "This Azure connection reuses another connection's credentials", action: "Manage the source connection instead of importing shared credentials as directly owned.", field: ""},
 	"connection_type_unsupported":      {summary: "This connection type cannot be managed by the selected resource", action: "Use the matching CostGraph resource and its internal connection UUID.", field: ""},
+
+	"tenant_access_denied":           {summary: "The API key cannot manage the selected tenant", action: "Use a key authorized for this tenant and an account with the required role."},
+	"gateway_type_unsupported":       {summary: "The AI gateway provider is not supported", action: "Choose a supported provider_name.", field: "provider_name"},
+	"gateway_configuration_invalid":  {summary: "The AI gateway configuration is invalid", action: "Check that the cluster or instance belongs to the tenant, the scrape settings, and canonical model mappings."},
+	"cloud_verification_unavailable": {summary: "The cloud service could not complete export verification", action: "Retry after the cloud service recovers. Contact support with the request ID if it continues."},
 }
