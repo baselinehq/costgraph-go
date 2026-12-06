@@ -62,7 +62,7 @@ A pull connection is a provider whose billing data CostGraph reads on a schedule
 ```go
 connected, err := client.ConnectFocusPullIntegration(ctx, costgraph.FocusPullConnectRequest{
     Provider: "stackit",
-    TenantID: tenantID,
+    TenantId: tenantID,
     Env: map[string]string{
         "STACKIT_SERVICE_ACCOUNT_KEY":  keyJSON,
         "STACKIT_CUSTOMER_ACCOUNT_ID":  customerID,
