@@ -1,6 +1,6 @@
 # CostGraph Go management SDK
 
-Use this Go module to manage tenants, FOCUS push connections, AWS role connections, Google Cloud impersonation connections, and AI gateway connections through the CostGraph API. It also reads API-key identity, integration metadata, and the FOCUS billing-provider catalog.
+Use this Go module to manage tenants, FOCUS push and pull connections, AWS role connections, Google Cloud impersonation connections, and AI gateway connections through the CostGraph API. It also reads API-key identity, integration metadata, and the FOCUS billing-provider catalog.
 
 This SDK covers selected management APIs, not the whole CostGraph API. Tenant administration, cloud settings, and full AI gateway readback require the accompanying backend Terraform management changes. Existing hosted or self-hosted deployments may not contain those changes yet.
 
@@ -54,6 +54,30 @@ connection, err = client.GetConnection(ctx, connection.ID)
 Use `RenameConnection(ctx, id, name)` to update the display name. Provider, billing-account ID, and tenant changes are not update operations in this SDK. `DeleteConnection(ctx, id)` disconnects the integration and stops collection through that connection. It is a destructive action.
 
 `ListIntegrationProviders` reads the FOCUS billing-provider catalog. It does not list every kind of CostGraph integration or establish that each provider has a supported managed Terraform resource.
+
+## Connect a pull connection
+
+A pull connection is a provider whose billing data CostGraph reads on a schedule, rather than one you send records to. The API verifies the credentials by reading a day of billing data before it stores them, so a successful call means the settings work.
+
+```go
+connected, err := client.ConnectFocusPullIntegration(ctx, costgraph.FocusPullConnectRequest{
+    Provider: "stackit",
+    TenantId: tenantID,
+    Env: map[string]string{
+        "STACKIT_SERVICE_ACCOUNT_KEY":  keyJSON,
+        "STACKIT_CUSTOMER_ACCOUNT_ID":  customerID,
+    },
+})
+if err != nil {
+    return err
+}
+```
+
+`Env` carries the provider's settings under the names `ListIntegrationProviders` reports for that provider. The API rejects keys the provider does not declare, so read the catalog rather than guessing. `ProviderAccountID` is optional: the API derives the billing account from the credentials and answers 400 when it cannot. `SubAccountID` narrows the connection to one project, account, or subscription inside the billing account.
+
+The response carries `ConnectionID`, the public `fpc_` identifier, and the provider slug. It does not carry the internal UUID, so call `ListConnections` and match on `ConnectionID` when you need one for `GetConnection`, `RenameConnection`, or `DeleteConnection`.
+
+Pull connections have no settings update operation. Changing `Env`, `Provider`, `ProviderAccountID`, or `SubAccountID` means deleting the connection and creating another. Only the display name renames in place.
 
 ## Manage organization tenants
 

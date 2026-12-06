@@ -14,6 +14,10 @@ type ProviderEnvironmentVariable = api.ProviderEnvironmentVariable
 
 type CreatePushConnectionRequest = api.CreatePushConnectionRequest
 
+type FocusPullConnectRequest = api.FocusPullConnectRequest
+
+type FocusPullConnection = api.FocusPullConnection
+
 type ManagedTenant = api.ManagedTenant
 
 type CreateTenantRequest = api.CreateTenantRequest
