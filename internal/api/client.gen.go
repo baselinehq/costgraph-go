@@ -259,6 +259,29 @@ type ErrorResponse struct {
 	Status  string `json:"status"`
 }
 
+// FocusPullConnectRequest defines model for FocusPullConnectRequest.
+type FocusPullConnectRequest struct {
+	DisplayName       *string           `json:"display_name,omitempty"`
+	Env               map[string]string `json:"env"`
+	Provider          string            `json:"provider"`
+	ProviderAccountID *string           `json:"provider_account_id,omitempty"`
+	SubAccountID      *string           `json:"sub_account_id,omitempty"`
+	TenantId          string            `json:"tenant_id"`
+}
+
+// FocusPullConnectResponse defines model for FocusPullConnectResponse.
+type FocusPullConnectResponse struct {
+	Data    FocusPullConnection `json:"data"`
+	Message string              `json:"message"`
+	Status  string              `json:"status"`
+}
+
+// FocusPullConnection defines model for FocusPullConnection.
+type FocusPullConnection struct {
+	ConnectionID string `json:"connection_id"`
+	Provider     string `json:"provider"`
+}
+
 // GCPConnectRequest defines model for GCPConnectRequest.
 type GCPConnectRequest struct {
 	BillingAccountID      string           `json:"billing_account_id"`
@@ -552,6 +575,9 @@ type UpdateAzureIntegrationSettingsJSONRequestBody = AzureConnectionUpdateReques
 // UpdateGoogleCloudIntegrationSettingsJSONRequestBody defines body for UpdateGoogleCloudIntegrationSettings for application/json ContentType.
 type UpdateGoogleCloudIntegrationSettingsJSONRequestBody = GCPConnectionUpdateRequest
 
+// ConnectFocusPullIntegrationJSONRequestBody defines body for ConnectFocusPullIntegration for application/json ContentType.
+type ConnectFocusPullIntegrationJSONRequestBody = FocusPullConnectRequest
+
 // ConnectGoogleCloudIntegrationJSONRequestBody defines body for ConnectGoogleCloudIntegration for application/json ContentType.
 type ConnectGoogleCloudIntegrationJSONRequestBody = GCPConnectRequest
 
@@ -739,6 +765,14 @@ type ClientInterface interface {
 	// UpdateGoogleCloudIntegrationSettings performs a PATCH /api/v1/integrations/connections/{id}/gcp (the `UpdateGoogleCloudIntegrationSettings` operationId) request.
 	// Takes a body of the `application/json` content type.
 	UpdateGoogleCloudIntegrationSettings(ctx context.Context, id string, body UpdateGoogleCloudIntegrationSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ConnectFocusPullIntegrationWithBody performs a POST /api/v1/integrations/focus/connect (the `ConnectFocusPullIntegration` operationId) request,
+	// with any type of body and a specified content type.
+	ConnectFocusPullIntegrationWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ConnectFocusPullIntegration performs a POST /api/v1/integrations/focus/connect (the `ConnectFocusPullIntegration` operationId) request.
+	// Takes a body of the `application/json` content type.
+	ConnectFocusPullIntegration(ctx context.Context, body ConnectFocusPullIntegrationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListFocusProviders performs a GET /api/v1/integrations/focus/providers (the `ListFocusProviders` operationId) request.
 	ListFocusProviders(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -1168,6 +1202,34 @@ func (c *Client) UpdateGoogleCloudIntegrationSettingsWithBody(ctx context.Contex
 // Takes a body of the `application/json` content type.
 func (c *Client) UpdateGoogleCloudIntegrationSettings(ctx context.Context, id string, body UpdateGoogleCloudIntegrationSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateGoogleCloudIntegrationSettingsRequest(c.Server, id, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ConnectFocusPullIntegrationWithBody performs a POST /api/v1/integrations/focus/connect (the `ConnectFocusPullIntegration` operationId) request,
+// with any type of body and a specified content type.
+func (c *Client) ConnectFocusPullIntegrationWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewConnectFocusPullIntegrationRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ConnectFocusPullIntegration performs a POST /api/v1/integrations/focus/connect (the `ConnectFocusPullIntegration` operationId) request.
+// Takes a body of the `application/json` content type.
+func (c *Client) ConnectFocusPullIntegration(ctx context.Context, body ConnectFocusPullIntegrationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewConnectFocusPullIntegrationRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -2169,6 +2231,46 @@ func NewUpdateGoogleCloudIntegrationSettingsRequestWithBody(server string, id st
 	return req, nil
 }
 
+// NewConnectFocusPullIntegrationRequest calls the generic ConnectFocusPullIntegration builder with application/json body
+func NewConnectFocusPullIntegrationRequest(server string, body ConnectFocusPullIntegrationJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewConnectFocusPullIntegrationRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewConnectFocusPullIntegrationRequestWithBody constructs an http.Request for the ConnectFocusPullIntegration method, with any body, and a specified content type
+func NewConnectFocusPullIntegrationRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/integrations/focus/connect"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewListFocusProvidersRequest constructs an http.Request for the ListFocusProviders method
 func NewListFocusProvidersRequest(server string) (*http.Request, error) {
 	var err error
@@ -3141,6 +3243,16 @@ type ClientWithResponsesInterface interface {
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	UpdateGoogleCloudIntegrationSettingsWithResponse(ctx context.Context, id string, body UpdateGoogleCloudIntegrationSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateGoogleCloudIntegrationSettingsResponse, error)
 
+	// ConnectFocusPullIntegrationWithBodyWithResponse performs a POST /api/v1/integrations/focus/connect (the `ConnectFocusPullIntegration` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ConnectFocusPullIntegrationWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ConnectFocusPullIntegrationResponse, error)
+
+	// ConnectFocusPullIntegrationWithResponse performs a POST /api/v1/integrations/focus/connect (the `ConnectFocusPullIntegration` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	ConnectFocusPullIntegrationWithResponse(ctx context.Context, body ConnectFocusPullIntegrationJSONRequestBody, reqEditors ...RequestEditorFn) (*ConnectFocusPullIntegrationResponse, error)
+
 	// ListFocusProvidersWithResponse performs a GET /api/v1/integrations/focus/providers (the `ListFocusProviders` operationId) request.
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -4067,6 +4179,54 @@ func (r UpdateGoogleCloudIntegrationSettingsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r UpdateGoogleCloudIntegrationSettingsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ConnectFocusPullIntegrationResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *FocusPullConnectResponse
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *ErrorResponse
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r ConnectFocusPullIntegrationResponse) GetJSON201() *FocusPullConnectResponse {
+	return r.JSON201
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r ConnectFocusPullIntegrationResponse) GetJSONDefault() *ErrorResponse {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r ConnectFocusPullIntegrationResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ConnectFocusPullIntegrationResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ConnectFocusPullIntegrationResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ConnectFocusPullIntegrationResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -5175,6 +5335,28 @@ func (c *ClientWithResponses) UpdateGoogleCloudIntegrationSettingsWithResponse(c
 	return ParseUpdateGoogleCloudIntegrationSettingsResponse(rsp)
 }
 
+// ConnectFocusPullIntegrationWithBodyWithResponse performs a POST /api/v1/integrations/focus/connect (the `ConnectFocusPullIntegration` operationId) request,
+// with any type of body and a specified content type.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ConnectFocusPullIntegrationWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ConnectFocusPullIntegrationResponse, error) {
+	rsp, err := c.ConnectFocusPullIntegrationWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseConnectFocusPullIntegrationResponse(rsp)
+}
+
+// ConnectFocusPullIntegrationWithResponse performs a POST /api/v1/integrations/focus/connect (the `ConnectFocusPullIntegration` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ConnectFocusPullIntegrationWithResponse(ctx context.Context, body ConnectFocusPullIntegrationJSONRequestBody, reqEditors ...RequestEditorFn) (*ConnectFocusPullIntegrationResponse, error) {
+	rsp, err := c.ConnectFocusPullIntegration(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseConnectFocusPullIntegrationResponse(rsp)
+}
+
 // ListFocusProvidersWithResponse performs a GET /api/v1/integrations/focus/providers (the `ListFocusProviders` operationId) request.
 //
 // Returns a wrapper object for the known response body format(s).
@@ -5982,6 +6164,39 @@ func ParseUpdateGoogleCloudIntegrationSettingsResponse(rsp *http.Response) (*Upd
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest ErrorResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseConnectFocusPullIntegrationResponse parses an HTTP response from a ConnectFocusPullIntegrationWithResponse call
+func ParseConnectFocusPullIntegrationResponse(rsp *http.Response) (*ConnectFocusPullIntegrationResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ConnectFocusPullIntegrationResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest FocusPullConnectResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
 		var dest ErrorResponse

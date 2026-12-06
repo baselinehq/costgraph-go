@@ -1425,6 +1425,43 @@
           }
         ]
       }
+    },
+    "/api/v1/integrations/focus/connect": {
+      "post": {
+        "operationId": "ConnectFocusPullIntegration",
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FocusPullConnectResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FocusPullConnectRequest"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2909,6 +2946,74 @@
           },
           "data": {
             "$ref": "#/components/schemas/AzureConnectionSettings"
+          }
+        },
+        "required": [
+          "status",
+          "message",
+          "data"
+        ]
+      },
+      "FocusPullConnectRequest": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string"
+          },
+          "tenant_id": {
+            "type": "string"
+          },
+          "provider_account_id": {
+            "type": "string",
+            "x-go-name": "ProviderAccountID"
+          },
+          "sub_account_id": {
+            "type": "string",
+            "x-go-name": "SubAccountID"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "env": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "provider",
+          "tenant_id",
+          "env"
+        ]
+      },
+      "FocusPullConnection": {
+        "type": "object",
+        "properties": {
+          "connection_id": {
+            "type": "string",
+            "x-go-name": "ConnectionID"
+          },
+          "provider": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "connection_id",
+          "provider"
+        ]
+      },
+      "FocusPullConnectResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/FocusPullConnection"
           }
         },
         "required": [
